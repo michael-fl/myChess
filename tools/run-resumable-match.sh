@@ -13,6 +13,8 @@
 #                                         they must differ, match-elo.py tells the sides apart by them
 #   CANDIDATE_OPTIONS / BASELINE_OPTIONS  extra cutechess engine arguments, space-separated, e.g.
 #                                         CANDIDATE_OPTIONS="option.TimeOverrunPercent=55"
+#   CONCURRENCY=2                         games in parallel, default 4. Two matches against the same base
+#                                         can run side by side at 2 each and load the machine like one.
 #   REPEAT=0                              every game gets its own opening instead of one opening per
 #                                         round with colors swapped. Only for log-collecting runs of
 #                                         one build against itself: there the swapped game repeats the
@@ -198,7 +200,7 @@ exec caffeinate -is "$CUTECHESS" \
     -each tc="$TC" \
     "${GAMES_ARGS[@]}" \
     -openings file="$BOOK" format=pgn order=sequential plies=4 start="$START" \
-    -concurrency 4 -ratinginterval 10 \
+    -concurrency "${CONCURRENCY:-4}" -ratinginterval 10 \
     -recover \
     -draw movenumber=40 movecount=8 score=40 \
     -resign movecount=4 score=600 \

@@ -97,20 +97,22 @@ def tally(paths, candidate):
                 continue
 
             result = match.group(1)
+            played = candidate in (white, black)
+            candidate_white = white == candidate
+            white = black = None
+
+            # A PGN with more than two engines also holds games the candidate did not play.
+            if not played:
+                continue
 
             if result not in FINISHED:
                 unfinished += 1
-                white = black = None
-                continue
-
-            if result == "1/2-1/2":
+            elif result == "1/2-1/2":
                 draws += 1
-            elif (result == "1-0") == (white == candidate):
-                wins += 1 if candidate in (white, black) else 0
-            elif candidate in (white, black):
+            elif (result == "1-0") == candidate_white:
+                wins += 1
+            else:
                 losses += 1
-
-            white = black = None
 
     return wins, losses, draws, unfinished
 

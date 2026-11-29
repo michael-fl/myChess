@@ -87,5 +87,21 @@ class UnfinishedGameTest(unittest.TestCase):
         self.assertEqual(self.tally_of(results), (1, 1, 1, 1))
 
 
+class OtherEnginesTest(unittest.TestCase):
+    """A PGN with a third engine holds games the candidate did not play. They must not count."""
+
+    def test_games_without_the_candidate_are_left_out(self):
+        games = [("cand", "base", "1-0"), ("other", "base", "1/2-1/2"), ("base", "other", "1-0"),
+                 ("other", "base", "*"), ("base", "cand", "1/2-1/2")]
+        text = "\n".join(f'[Event "m"]\n[White "{w}"]\n[Black "{b}"]\n[Result "{r}"]\n\n1. e4 {r}\n'
+                         for w, b, r in games)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = pathlib.Path(tmp) / "seg01.pgn"
+            path.write_text(text)
+
+            self.assertEqual(match_elo.tally([path], "cand"), (1, 0, 1, 0))
+
+
 if __name__ == "__main__":
     unittest.main()
