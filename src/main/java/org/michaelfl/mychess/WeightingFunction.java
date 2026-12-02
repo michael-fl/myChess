@@ -157,16 +157,14 @@ public final class WeightingFunction {
      * in {@link #calcKingAttackBonus}. The index is the attacking side's {@link #attackUnit}
      * minus the {@link #PAWN_SHIELD_DEFENSE_UNITS} of the attacked king, at least 0.
      *
-     * <p><b>Fitted, not shaped by hand.</b> The method is that of {@code docs/king-safety.md}
-     * § 4.6 and § 4.7. The target was Stockfish's <em>static</em> evaluation minus this one
-     * without the term, over a 39 619-position corpus. The fit was monotone, gated on two
-     * attackers, and capped at 100 cp. This table was refitted on 2026-11-14 for the index with
-     * the pawn shield ({@code myChess-Lab/results/defense-units/REPORT.md}). The table before
-     * it, fitted on the attack units alone, read {@code 0 0 0 13 16 47 47 47 80}.
-     *
-     * <p><b>Equal neighbors are the measurement, not rounding.</b> Where the data cannot tell two
-     * indices apart, the isotonic fit merges them into one level. The last two entries sit at the
-     * cap of 100 cp, half the material-only threshold, which {@code KingAttackCurveTest} guards.
+     * <p><b>Experiment (branch {@code middle-attack-table}).</b> The fitted table of 4.12.0 up to
+     * index 5, and indices 6 to 8 raised from {@code 55 100 100} to {@code 100 150 200}. The values
+     * come from comparing the reported score with the game result per index, over the games of
+     * 4.12.0 and of the aggressive table {@code 0 15 40 60 100 140 180 230 280}
+     * ({@code myChess-Lab/results/aggressive-attack-match/attack-index-calibration.md}). The fitted
+     * table was too low at 6 to 8, the aggressive one too high at 3 to 6. Index 8 reaches the
+     * material-only threshold, so {@code KingAttackCurveTest} bounds it by the threshold instead of
+     * half of it.
      *
      * <p>Index 0 is pinned: only the difference between the two sides reaches the score, so a
      * constant on every entry would cancel. The term applies only once at least two distinct
@@ -180,9 +178,9 @@ public final class WeightingFunction {
             24,   //  3
             45,   //  4
             55,   //  5
-            55,   //  6
-            100,  //  7
-            100   //  8
+            100,  //  6
+            150,  //  7
+            200   //  8
     };
 
     /**
