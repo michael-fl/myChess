@@ -10,6 +10,12 @@
 > priority list; the reasoning and the steps live here. Everything below § 4.17 is the record of
 > how it got there, including the claims that were withdrawn on the way.
 
+> **Raised top of the attack table shipped in v4.12.1, 2026-12-06.** Indices 6 to 8 of
+> `KING_ATTACK_BONUS` read `100 150 200` instead of the fitted `55 100 100`. The values come from
+> a per-index comparison of search score and game result. Self-play against 4.12.0 measured
+> **+12.2 ± 8.9** [+3.4, +21.1], the first king-safety result whose interval excludes 0. See
+> `myChess-Lab/preregistration/middle-attack-match.md`.
+
 > **Pawn shield shipped in v4.12.0, 2026-11-26.** Own pawns in the own king zone lower the
 > opponent's attack index by 0 / 1 / 3 / 6 units. The curve was refitted for that index:
 > `0 9 24 24 45 55 55 100 100`. Self-play against 4.11.0 measured **+10.0 ± 8.8** [+1.2, +18.8].

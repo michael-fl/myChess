@@ -86,6 +86,7 @@ time-truncated.
 | **4.10.0** | 658,771,177 | **±0** | 107,227,388 (±0) | Chess960 piece-square tables (flattened first rank for knight, bishop and king in Chess960 games only). The bench positions are standard chess, so all 55 positions are identical to 4.9.3 | +5.5 ± 9.3 in Chess960 (4200 self-play games at 60+1 against 4.9.3); standard chess unchanged, no match | ~1943 |
 | **4.11.0** | 658,771,177 | **±0** | 107,227,388 (±0) | the overrun past the soft limit as a share of it (`TimeOverrunPercent`, default 55). A fixed-depth bench never reaches a time limit, so all 55 positions are identical to 4.10.0 | smoke tests against the fixed second: +12.7 ± 23.1 (60+1), +12.4 ± 34.6 (180+2) | ~1943 |
 | **4.12.0** | 1,379,120,611 | **+109 %** — the whole growth is position 37, see the next column | 182,763,903 (+5.6 %, +10.2 M of it position 38) | **pawn shield** in the king-attack index, table refitted `0 9 24 24 45 55 55 100 100`. Position 37 has no pawns, so the shield never applies there. Only the refitted table changes it, and its tree grows 2.5 times. The 53 realistic positions stay about equal to 4.11.0 | self-play against 4.11.0: **+10.0 ± 8.8** (4197 games, 60+1) | ~1953 |
+| **4.12.1** | 1,462,085,920 | **+6.0 %** — position 37 grows by 95.7 M, the other 54 shrink by 12.8 M net (position 38 −18.0 M), 17 are identical | 170,590,856 (+0.8 %) | **raised top of the king-attack table** `0 9 24 24 45 55 100 150 200`. Only indices 6 to 8 change, so only positions with a heavy attack on a king move. Per-position output in `test-results/bench/4.12.1-d8.txt` | +12.2 ± 8.9 [+3.4, +21.1] (4200 self-play games at 60+1 against 4.12.0) | ~1943 |
 
 ### Measured but not a release — `4.6.0-king-line` (2026-09-02, shelved 2026-09-03)
 
@@ -574,6 +575,7 @@ and are historically closed.
 | **4.10.0** | 1,375,937,208 | 658,771,177 | **2.09** | — | — |
 | **4.11.0** | 1,375,937,208 | 658,771,177 | **2.09** | — | — |
 | **4.12.0** | 2,402,182,344 | 1,379,120,611 | **1.74** | — | — |
+| **4.12.1** | 2,453,865,181 | 1,462,085,920 | **1.68** | — | — |
 
 **The 4.8.3 row is the first depth-9 reading since 4.7.1**, taken on 2026-10-12 for the `skip-iteration-for-only-move` merge. Master (4.8.2 code) gave the same 1,375,937,208, so the value holds for 4.8.0 through 4.8.3. Its ratio of 2.09 is not comparable to the rows above: 4.8.0 shrank the artificial position 37 by itself, and that alone moves both totals. The realistic columns are empty because `tools/bench.sh` reports only the total; a per-position depth-9 archive would fill them.
 
@@ -957,6 +959,7 @@ nothing.
 | 4.10.0 | 2026-10-27 | 8 | 60 | **169,439,389** (±0) | 105,869 ms | 1,600,462 |
 | 4.11.0 | 2026-10-29 | 8 | 60 | **169,439,389** (±0) | 99,279 ms | 1,706,699 |
 | 4.12.0 | 2026-11-26 | 8 | 60 | **169,229,291** (−0.12 %) | 67,683 ms | 2,500,321 |
+| 4.12.1 | 2026-12-06 | 8 | 60 | **170,590,856** (+0.80 %) | 69,480 ms | 2,455,251 |
 
 Per-position archive: `test-results/bench/4.6.1-castling-mix-d8.txt`, same column
 layout as the `bench` archives of § 7. The largest position is 6.7 % of the total
