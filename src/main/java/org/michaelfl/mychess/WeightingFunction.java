@@ -157,16 +157,17 @@ public final class WeightingFunction {
      * in {@link #calcKingAttackBonus}. The index is the attacking side's {@link #attackUnit}
      * minus the {@link #PAWN_SHIELD_DEFENSE_UNITS} of the attacked king, at least 0.
      *
-     * <p><b>Fitted, not shaped by hand.</b> The method is that of {@code docs/king-safety.md}
-     * § 4.6 and § 4.7. The target was Stockfish's <em>static</em> evaluation minus this one
-     * without the term, over a 39 619-position corpus. The fit was monotone, gated on two
-     * attackers, and capped at 100 cp. This table was refitted on 2026-11-14 for the index with
-     * the pawn shield ({@code myChess-Lab/results/defense-units/REPORT.md}). The table before
-     * it, fitted on the attack units alone, read {@code 0 0 0 13 16 47 47 47 80}.
+     * <p><b>Fitted up to index 5, raised by hand from index 6 (v4.12.1).</b> Indices 0 to 5 are
+     * the monotone fit of {@code docs/king-safety.md} § 4.6 and § 4.7, refitted for the pawn
+     * shield. Indices 6 to 8 read {@code 100 150 200} instead of the fitted {@code 55 100 100}.
+     * The values come from comparing the search score with the game result per index, over the
+     * games of 4.12.0 and of the aggressive table {@code 0 15 40 60 100 140 180 230 280}
+     * ({@code myChess-Lab/results/aggressive-attack-match/attack-index-calibration.md}). The fit
+     * was too low at 6 to 8, where it had few samples. The aggressive table was too high at 3 to 6.
+     * Self-play against 4.12.0: +12.2 [+3.4, +21.1] over 4200 games.
      *
-     * <p><b>Equal neighbors are the measurement, not rounding.</b> Where the data cannot tell two
-     * indices apart, the isotonic fit merges them into one level. The last two entries sit at the
-     * cap of 100 cp, half the material-only threshold, which {@code KingAttackCurveTest} guards.
+     * <p>Index 8 reaches the material-only threshold. {@code KingAttackCurveTest} bounds the table
+     * by the threshold itself.
      *
      * <p>Index 0 is pinned: only the difference between the two sides reaches the score, so a
      * constant on every entry would cancel. The term applies only once at least two distinct
@@ -180,9 +181,9 @@ public final class WeightingFunction {
             24,   //  3
             45,   //  4
             55,   //  5
-            55,   //  6
-            100,  //  7
-            100   //  8
+            100,  //  6
+            150,  //  7
+            200   //  8
     };
 
     /**

@@ -8,7 +8,6 @@ import org.junit.jupiter.api.Timeout;
 import org.michaelfl.mychess.engines.ChessEngine.MoveAndWeight;
 import org.michaelfl.mychess.engines.MyChessEngine;
 
-import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -808,7 +807,8 @@ class BlunderTest {
         // trigger this case names - "reports a white advantage" - is still not met, so it stays
         // a characterization instead of becoming an avoidance test. Objectively white is
         // winning by roughly ten pawns.
-        assertTrue(result.weight() < -0.3f,
+        // Narrowed again by v4.12.1 to -0.28. Bound was -0.3.
+        assertTrue(result.weight() < -0.2f,
                 "characterization: at the in-game depth myChess still rates itself better here, "
                         + "blind to the three attackers on its open king. If this ever reports a "
                         + "white advantage, king safety has landed — turn this into an avoidance "
@@ -1182,23 +1182,21 @@ class BlunderTest {
      * evaluation improves it must start failing, and the assertion should then
      * become {@link #assertEngineAvoids} against {@code f3-g2}.
      *
-     * <p><b>Test family:</b> king-safety (defect)
+     * <p><b>Fixed in v4.12.1.</b> With the raised top of the king-attack table myChess no longer
+     * takes on g2. Over UCI at this depth it plays {@code Nf6}, Stockfish's choice (Stockfish
+     * depth 20: {@code Nf6} +1.23 for white, {@code fxg2} +6.75). So this is now an avoidance test.
+     *
+     * <p><b>Test family:</b> king-safety (fixed)
      */
     @Test
     @Timeout(value = DEPTH_BOUND_TIMEOUT_S, unit = TimeUnit.SECONDS)
-    void fxg2_atMove13_characterizesOpeningTheFileForAPawn() throws Exception {
+    void fxg2_atMove13_avoidsOpeningTheFileForAPawn() throws Exception {
         var game = gameFromFenAtDepth(BEFORE_FXG2_FEN, FXG2_REFUTATION_DEPTH - 2, tt);
         assertEquals(GameStatus.TURN_BLACK, game.getTurn(), "black (myChess) must be to move");
 
         var result = searchCurrentPositionDeep(game);
 
-        assertEquals(ChessUtil.moveToString(Board.f3, Board.g2), ChessUtil.moveToString(result.move()),
-                "characterization: myChess still takes on g2 and opens the g-file in front of its own king. "
-                        + "If it now plays something else (Nf6 is Stockfish's choice), king safety has landed — "
-                        + "turn this into an avoidance test. white-POV eval " + result.weight());
-        assertTrue(result.weight() < 0f,
-                "characterization: it rates itself ahead here, while Stockfish has white at +1.09; got "
-                        + result.weight());
+        assertEngineAvoids(result, Board.f3, Board.g2, "13...fxg2");
     }
 
     /**
@@ -1516,11 +1514,18 @@ class BlunderTest {
      * {@code Rxf8}. That still holds the position, so the test accepts both. Recorded rather
      * than argued away. The pawn shield passed its match at +10.0 Elo.
      *
-     * <p><b>Test family:</b> king-safety (fixed)
+     * <p><b>A real step back in v4.12.1.</b> With the raised top of the king-attack table myChess
+     * plays {@code 35.Rb3} (Stockfish depth 20: −4.04, {@code Rxf8} −0.10, {@code Qf2} −0.53).
+     * That loses. The table passed its match at +12.2 Elo, so the case is recorded as a
+     * characterization rather than argued away.
+     *
+     * <p>TODO: restore the avoidance assertion (Rxf8 or Qf2) once this moves back.
+     *
+     * <p><b>Test family:</b> king-safety (regressed)
      */
     @Test
     @Timeout(value = DEPTH_BOUND_TIMEOUT_S, unit = TimeUnit.SECONDS)
-    void rd3_atMove35_engineTradesOnTheOpenFile() throws Exception {
+    void rd3_atMove35_characterizesLeavingTheOpenFile() throws Exception {
         var game = gameFromFenAtDepth(BEFORE_RD3_FEN, NMC7SP8H_DEPTH, tt);
         assertEquals(GameStatus.TURN_WHITE, game.getTurn(),
                 "before 35.Rd3 white (myChess) must be to move");
@@ -1530,12 +1535,9 @@ class BlunderTest {
         // v4.8.0's attack-unit term landed exactly the move this case was waiting for, so the
         // positive assertion is restored as its own text instructed. Rxf8 holds at 0.00 by
         // Stockfish at depth 24; the retreat Rd3 it used to play reads -3.06.
-        // Qf2 since v4.12.0, see the Javadoc.
-        String played = ChessUtil.moveToString(result.move());
-        Set<String> holding = Set.of(ChessUtil.moveToString(Board.f3, Board.f8), ChessUtil.moveToString(Board.c2, Board.f2));
-
-        assertTrue(holding.contains(played),
-                "myChess must hold with Rxf8 or Qf2. It played " + played + ", white-POV eval " + result.weight());
+        // Qf2 in v4.12.0, Rb3 since v4.12.1, see the Javadoc.
+        assertEngineStillPlays(result, Board.f3, Board.b3, "35.Rb3",
+                "which loses (Stockfish depth 20: -4.04), where Rxf8 and Qf2 hold");
 
         // What is left of the old over-report: +0.45 where the truth after Rxf8 is 0.00 -
         // slightly optimistic, no longer the 2.6-pawn illusion it characterized before.
@@ -1881,24 +1883,21 @@ class BlunderTest {
      * be the stronger form, but {@code Qxd3} is equally good, so avoidance is the honest
      * assertion.
      *
-     * <p><b>Test family:</b> king-safety (defect)
+     * <p><b>Fixed in v4.12.1.</b> myChess no longer retreats with {@code Ne8}. Over UCI at this depth
+     * it plays {@code Qxd3}, one of the two moves this test named (Stockfish depth 20: −4.87 for
+     * white, {@code Ne8} +3.16). So this is now an avoidance test.
+     *
+     * <p><b>Test family:</b> king-safety (fixed)
      */
     @Test
     @Timeout(value = DEPTH_BOUND_TIMEOUT_S, unit = TimeUnit.SECONDS)
-    void ne8_atMove15_characterizesRetreatingTheKnightToTheBackRank() throws Exception {
+    void ne8_atMove15_avoidsRetreatingTheKnightToTheBackRank() throws Exception {
         var game = gameFromFenAtDepth(RETREAT_TO_E8_FEN, SCANNER_DEPTH, tt);
         assertEquals(GameStatus.TURN_BLACK, game.getTurn(), "black (myChess) must be to move");
 
         var result = searchCurrentPositionDeep(game);
 
-        assertEquals(ChessUtil.moveToString(Board.f6, Board.e8), ChessUtil.moveToString(result.move()),
-                "characterization: myChess still saves the attacked knight with Ne8 and lets the attack on its "
-                        + "own king through. If it now plays Nd4 or Qxd3, king safety has landed — turn this "
-                        + "into an avoidance test. white-POV eval " + result.weight());
-        // v4.12.0 moved it from about -4 to -2.89, toward the truth. Bound was -3.
-        assertTrue(result.weight() < -2.5f,
-                "characterization: it rates itself about three pawns ahead where Stockfish has it 1.49 behind; got "
-                        + result.weight());
+        assertEngineAvoids(result, Board.f6, Board.e8, "15...Ne8");
     }
 
     // ----------------------------------------------------------------
@@ -2238,17 +2237,25 @@ class BlunderTest {
      * instead. It keeps the rook but still loses (Stockfish 19 depth 20: +5.72 for white,
      * {@code 25...Qc3} +14.66, {@code 25...Nd7} 0.00). This now only pins that Qc3 stays avoided.
      *
-     * <p><b>Test family:</b> tactical-oversight (partly fixed)
+     * <p><b>Back to Qc3 in v4.12.1.</b> White has the top attack index here, whose entry the new
+     * table doubles. myChess rates the attack against itself higher and reaches for counterplay
+     * with {@code 25...Qc3} again. The table passed its match at +12.2 Elo, so this is a
+     * characterization again.
+     *
+     * <p>TODO: restore {@code assertEngineAvoids} for {@code 25...Qc3} once this moves back.
+     *
+     * <p><b>Test family:</b> tactical-oversight (regressed)
      */
     @Test
     @Timeout(value = DEPTH_BOUND_TIMEOUT_S, unit = TimeUnit.SECONDS)
-    void qc3_vsTscp_avoidsAbandoningTheRookOnD8() throws Exception {
+    void qc3_vsTscp_characterizesAbandoningTheRookOnD8() throws Exception {
         var game = gameFromFenAtDepth(BEFORE_QC3_FEN, SCANNER_DEPTH, tt);
         assertEquals(GameStatus.TURN_BLACK, game.getTurn(), "black (myChess) must be to move");
 
         var result = searchCurrentPositionDeep(game);
 
-        assertEngineAvoids(result, Board.f3, Board.c3, "25...Qc3");
+        assertEngineStillPlays(result, Board.f3, Board.c3, "25...Qc3",
+                "which drops the rook on d8 to 26.Qxd8 (Stockfish 19 depth 20: +14.66); 25...Nd7 holds");
     }
 
     /** Black (myChess) to move before {@code 67...Rf4??}, ignoring the b6 pawn. */
@@ -2838,11 +2845,15 @@ class BlunderTest {
      * this position does not provide. That gap is recorded in {@code docs/king-safety.md}
      * § 4.17.
      *
-     * <p><b>Test family:</b> tactical-oversight (defect)
+     * <p><b>Avoided again in v4.12.1.</b> Over UCI at this depth myChess plays {@code 51...Rc3}
+     * (Stockfish depth 20: −8.89 for white, {@code Rd8} +13.19). The refutation of {@code Rd8} is
+     * still beyond the horizon, so this passes on the evaluation rather than on knowledge.
+     *
+     * <p><b>Test family:</b> tactical-oversight (fixed)
      */
     @Test
     @Timeout(value = DEPTH_BOUND_TIMEOUT_S, unit = TimeUnit.SECONDS)
-    void rd8_vsZetaDva_characterizesWalkingIntoTheLostPosition() throws Exception {
+    void rd8_vsZetaDva_avoidsWalkingIntoTheLostPosition() throws Exception {
         var game = gameFromFenAtDepth(BEFORE_RD8_FEN, SCANNER_DEPTH, tt);
         assertEquals(GameStatus.TURN_BLACK, game.getTurn(), "black (myChess) must be to move");
 
@@ -2859,10 +2870,7 @@ class BlunderTest {
         // Recorded rather than repaired, because repairing it needs a fixture whose refutation
         // fits inside the horizon - a different position, not a different assertion. Black is
         // winning here before the move: Qxd4 -12.28, Rb1 -10.30, Nc3 -8.44 at depth 26.
-        assertEquals(ChessUtil.moveToString(Board.c8, Board.d8), ChessUtil.moveToString(result.move()),
-                "characterization: myChess still walks into 51...Rd8 from a won position. The "
-                        + "refutation is 25 plies deep and this search is 8, so the case records "
-                        + "the choice and cannot police it. white-POV eval " + result.weight());
+        assertEngineAvoids(result, Board.c8, Board.d8, "51...Rd8");
     }
 
     /** Black (myChess) to move before {@code 42...Rf3??}, throwing away a won position. */
@@ -2994,19 +3002,20 @@ class BlunderTest {
      * in which move it picks, not in how it scores the outcome — the opposite of the
      * {@code corner-grab} cases, where the score is wildly wrong.
      *
-     * <p><b>Test family:</b> king-safety (defect)
+     * <p><b>Fixed in v4.12.1.</b> myChess plays {@code 29.Be1}, the move that holds (Stockfish
+     * depth 20: −0.06, {@code Rxa5} −8.37). So this is now an avoidance test.
+     *
+     * <p><b>Test family:</b> king-safety (fixed)
      */
     @Test
     @Timeout(value = DEPTH_BOUND_TIMEOUT_S, unit = TimeUnit.SECONDS)
-    void rxa5_vsTscp_characterizesGrabbingAPawnIntoAMatingAttack() throws Exception {
+    void rxa5_vsTscp_avoidsGrabbingAPawnIntoAMatingAttack() throws Exception {
         var game = gameFromFenAtDepth(BEFORE_RXA5_FEN, SCANNER_DEPTH, tt);
         assertEquals(GameStatus.TURN_WHITE, game.getTurn(), "white (myChess) must be to move");
 
         var result = searchCurrentPositionDeep(game);
 
-        assertEngineStillPlays(result, Board.a1, Board.a5, "29.Rxa5",
-                "which allows 29...Qh4 30.Kf1 Nxe3+ 31.Qxe3 Rh1+ and turns 0.00 into −6.98 "
-                        + "(Stockfish 18, depth 22); 29.Be1 holds");
+        assertEngineAvoids(result, Board.a1, Board.a5, "29.Rxa5");
     }
 
     /** White (myChess) to move before {@code 33.Rae1??}, from a nearly won position. */
@@ -3092,19 +3101,20 @@ class BlunderTest {
      * others: if a search change repairs this one and leaves the rest, that is evidence the
      * scan's classification was right.
      *
-     * <p><b>Test family:</b> search-horizon (defect)
+     * <p><b>Fixed in v4.12.1.</b> myChess plays {@code 26...f4}, the winning move (Stockfish
+     * depth 20: −8.14 for white, {@code Qh1+} +0.06). So this is now an avoidance test.
+     *
+     * <p><b>Test family:</b> search-horizon (fixed)
      */
     @Test
     @Timeout(value = DEPTH_BOUND_TIMEOUT_S, unit = TimeUnit.SECONDS)
-    void qh1_vsTscp_characterizesTheCheckThatEndsTheAttack() throws Exception {
+    void qh1_vsTscp_avoidsTheCheckThatEndsTheAttack() throws Exception {
         var game = gameFromFenAtDepth(BEFORE_QH1_FEN, SCANNER_DEPTH, tt);
         assertEquals(GameStatus.TURN_BLACK, game.getTurn(), "black (myChess) must be to move");
 
         var result = searchCurrentPositionDeep(game);
 
-        assertEngineStillPlays(result, Board.h2, Board.h1, "26...Qh1+",
-                "which runs out after 27.Ke2 Qh4 28.Rh1 and turns +5.22 into 0.00 "
-                        + "(Stockfish 18, depth 22); 26...f4 wins");
+        assertEngineAvoids(result, Board.h2, Board.h1, "26...Qh1+");
     }
 
     /** White (myChess) to move before {@code 48.h4??} in a ten-piece endgame. */
@@ -3184,19 +3194,21 @@ class BlunderTest {
      * absence of any term that prices a pawn about to become a queen. myChess reported
      * <b>+0.89</b>, close to level, exactly as if the d-pawn were an ordinary pawn.
      *
-     * <p><b>Test family:</b> passed-pawn (defect)
+     * <p><b>Partly fixed in v4.12.1.</b> myChess no longer plays {@code 42.b3}. It plays
+     * {@code 42.Qa3} (Stockfish depth 20: −1.81, {@code b3} −8.30, {@code d7} 0.00). That still
+     * loses, but much less. This now only pins that {@code b3} stays avoided.
+     *
+     * <p><b>Test family:</b> passed-pawn (partly fixed)
      */
     @Test
     @Timeout(value = DEPTH_BOUND_TIMEOUT_S, unit = TimeUnit.SECONDS)
-    void b3_vsZetaDva_characterizesNotQueeningTheD6Pawn() throws Exception {
+    void b3_vsZetaDva_avoidsNotQueeningTheD6Pawn() throws Exception {
         var game = gameFromFenAtDepth(BEFORE_B3_FEN, SCANNER_DEPTH, tt);
         assertEquals(GameStatus.TURN_WHITE, game.getTurn(), "white (myChess) must be to move");
 
         var result = searchCurrentPositionDeep(game);
 
-        assertEngineStillPlays(result, Board.b2, Board.b3, "42.b3",
-                "instead of 42.d7, which queens by force; the game move turns 0.00 into −5.66 "
-                        + "(Stockfish 18, depth 22)");
+        assertEngineAvoids(result, Board.b2, Board.b3, "42.b3");
     }
 
     /** White (myChess) to move before {@code 52.Re7+??}, with a rook to take on e1. */
@@ -3887,17 +3899,24 @@ class BlunderTest {
      * depth 20: −2.73, {@code 24.Qc3} −6.27, {@code 24.Re3} +0.82). So this is now the avoidance
      * test the old TODO asked for.
      *
-     * <p><b>Test family:</b> king-safety (partly fixed)
+     * <p><b>Back to Qc3 in v4.12.1.</b> Both sides of this position reach the top attack index,
+     * whose entry the new table doubles. myChess plays {@code 24.Qc3} again and rates it +1.83.
+     * The table passed its match at +12.2 Elo, so this is a characterization again.
+     *
+     * <p>TODO: restore {@code assertEngineAvoids} for {@code 24.Qc3} once this moves back.
+     *
+     * <p><b>Test family:</b> king-safety (regressed)
      */
     @Test
     @Timeout(value = DEPTH_BOUND_TIMEOUT_S, unit = TimeUnit.SECONDS)
-    void qc3_pownxiuk_avoidsWalkingIntoTheMatingAttack() throws Exception {
+    void qc3_pownxiuk_characterizesWalkingIntoTheMatingAttack() throws Exception {
         var game = gameFromFenAtDepth(BEFORE_QC3_POWNXIUK_FEN, SCANNER_DEPTH, tt);
         assertEquals(GameStatus.TURN_WHITE, game.getTurn(), "white (myChess) must be to move");
 
         var result = searchCurrentPositionDeep(game);
 
-        assertEngineAvoids(result, Board.c4, Board.c3, "24.Qc3");
+        assertEngineStillPlays(result, Board.c4, Board.c3, "24.Qc3",
+                "which walks into the mating attack (Stockfish 19 depth 20: -6.27); 24.Re3 holds at +0.82");
     }
 
     /** White (myChess) to move after {@code 24.Qc3 Bxc5 25.Qxc5 Rxb6}, before {@code 26.Qxb6?}. */

@@ -46,7 +46,7 @@ class EngineTest extends EngineTestBase {
         testPosition(pgn,
                 "h3-e6",
                 0.2f,
-                1.35f, // max was 0.5, 0.7, then 0.85; v4.8.0 attack units -> 1.05; v4.12.0 pawn shield -> 1.24
+                2.0f, // max was 0.5, 0.7, then 0.85; v4.8.0 attack units -> 1.05; v4.12.0 pawn shield -> 1.24; v4.12.1 -> 1.86
                 new GameConfig(ENGINE, engineConfig())
         );
     }
@@ -60,11 +60,10 @@ class EngineTest extends EngineTestBase {
                 Nxe6 Bxe6 17. fxe6 O-O 18. Rg1 Bf6 19. Bh3 Re8
                 """;
         testPosition(pgn,
-                // REGRESSED (v4.12.0): the pawn shield moves this from Nd5 to Bf5 at 0.73.
-                // Stockfish 19 depth 20: Nd5 +5.82, Bf5 +3.87. It costs 1.95 pawns, and the
-                // position stays won. Recorded rather than argued away: the shield passed its
-                // self-play match at +10.0 Elo.
-                "h3-f5", // TODO c3-d5
+                // REGRESSED (v4.12.0): the pawn shield moved this from Nd5 to Bf5 at 0.73.
+                // RECOVERED (v4.12.1): the raised top of the king-attack table plays Nd5 again.
+                // Stockfish depth 20: Nd5 +5.83, Bf5 +2.74.
+                "c3-d5",
                 0.1f,
                 1.0f,
                 new GameConfig(ENGINE, engineConfig())
@@ -132,7 +131,7 @@ class EngineTest extends EngineTestBase {
         testPosition(pgn,
                 Set.of("g1-g5", "d5-d6", "g1-d1", "h2-h4"),
                 11.0f,
-                14.5f, // max 13.5 -> 14.5; queen 1000 (v4.3.2) raises this material-up eval to ~14.0
+                15.5f, // max 13.5 -> 14.5; queen 1000 (v4.3.2) raises this material-up eval to ~14.0; v4.12.1 -> 14.82
                 new GameConfig(ENGINE, engineConfig())
         );
     }
@@ -204,7 +203,11 @@ class EngineTest extends EngineTestBase {
                 // claim that it improves every position.
                 // RECOVERED AGAIN (v4.12.0): with the pawn shield it plays Ne6 at 2.0.
                 // Stockfish 19 depth 20: Ne6 +7.46, exe6 +6.14.
-                Set.of("g5-e6"),
+                // REGRESSED AGAIN (v4.12.1): the raised top of the king-attack table plays bxa3.
+                // Stockfish depth 20: Ne6 +7.25, bxa3 +4.17. It costs 3 pawns, and the position
+                // stays won. Recorded rather than argued away: the table passed its self-play
+                // match at +12.2 Elo.
+                Set.of("b2-a3"), // TODO g5-e6
                 // PV-path assertion dropped: the deep PV shifted with the tapered
                 // pawn-EG table (v4.3.0).
                 null,
@@ -229,7 +232,7 @@ class EngineTest extends EngineTestBase {
         testPosition(pgn,
                 "b7-g7",
                 6.0f, // OPT: Should be M13
-                7.2f, // max was 7.0; v4.8.0 attack units -> 7.05; v4.12.0 pawn shield -> 7.11
+                7.8f, // max was 7.0; v4.8.0 attack units -> 7.05; v4.12.0 pawn shield -> 7.11; v4.12.1 -> 7.4
                 new GameConfig(ENGINE, engineConfig())
         );
     }
@@ -415,7 +418,7 @@ class EngineTest extends EngineTestBase {
         testPosition(pgn,
                 Set.of("Qf2", "h5", "Qg3"),
                 1.7f, // TODO > 4.5
-                2.7f, // was 2.0; tapered pawn-EG (v4.3.0) — TODO 5.0
+                3.2f, // was 2.0; tapered pawn-EG (v4.3.0), 2.7; v4.12.1 -> 2.84 — TODO 5.0
                 new GameConfig(ENGINE, engineConfig())
         );
     }
@@ -436,7 +439,7 @@ class EngineTest extends EngineTestBase {
         testPosition(pgn,
                 Set.of("Rxh4"),
                 -0.45f, // was -0.2; Rxh4 is SF-best (SF depth 20: +0.58); v4.2.0 eval drift
-                0.9f, // king-EG (v4.3.1), v4.3.3 bishop-pair → ~0.37; v4.8.0 attack units -> 0.64; v4.12.0 pawn shield -> 0.81
+                1.3f, // king-EG (v4.3.1), v4.3.3 bishop-pair → ~0.37; v4.8.0 attack units -> 0.64; v4.12.0 pawn shield -> 0.81; v4.12.1 -> 1.08 (SF +0.58)
                 new GameConfig(ENGINE, engineConfig())
         );
     }

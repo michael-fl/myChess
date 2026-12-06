@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Timeout;
 import java.util.concurrent.TimeUnit;
 
 import static org.michaelfl.mychess.BlunderTest.DEPTH_BOUND_TIMEOUT_S;
+import static org.michaelfl.mychess.BlunderTest.assertEngineAvoids;
 import static org.michaelfl.mychess.BlunderTest.assertEngineStillPlays;
 import static org.michaelfl.mychess.BlunderTest.gameFromFenAtDepth;
 import static org.michaelfl.mychess.BlunderTest.searchCurrentPositionDeep;
@@ -368,9 +369,11 @@ class StsDefectTest {
                 PIN_DEPTH, tt);
         var result = searchCurrentPositionDeep(game);
 
-        assertEngineStillPlays(result, Board.g3, Board.g4, "g4",
-                "which throws away +2.13 for 0.00, where the suite's Kf1 keeps +2.65. Worth "
-                        + "1 of 100 points at every depth from 8 to 11");
+        // MOVED BY v4.12.1, NOT FIXED, a straight substitution: g4 became Bb6. Both read 0.00
+        // at Stockfish depth 20, where the suite's Kf1 keeps +3.95.
+        assertEngineStillPlays(result, Board.e3, Board.b6, "Bb6",
+                "which throws away the advantage just as the old g4 did (0.00 against +3.95 for "
+                        + "the suite's Kf1, Stockfish depth 20). Worth 1 of 100 points");
     }
 
     /**
@@ -409,9 +412,11 @@ class StsDefectTest {
                 PIN_DEPTH, tt);
         var result = searchCurrentPositionDeep(game);
 
-        assertEngineStillPlays(result, Board.f2, Board.d2, "Rd2",
-                "which gives up +1.14 for −0.09, where the suite's Qf6 prepares g4-g5 and "
-                        + "holds +1.05. Worth 5 of 100 points at every depth from 8 to 11");
+        // MOVED BY v4.12.1, NOT FIXED, a straight substitution: Rd2 became Rd1. Both read 0.00
+        // at Stockfish depth 20, where the suite's Qf6 keeps +1.48.
+        assertEngineStillPlays(result, Board.c1, Board.d1, "Rd1",
+                "which is as neutral as the old Rd2 (0.00 against +1.48 for the suite's Qf6, "
+                        + "Stockfish depth 20). Worth 5 of 100 points");
     }
 
     /**
@@ -467,21 +472,19 @@ class StsDefectTest {
      * <p>Two cases in this family rather than one is the point: a defect seen twice in
      * unrelated positions is a property of the evaluation, not a quirk of a position.
      *
-     * <p><b>Test family:</b> pointless-exchange (defect)
+     * <p><b>Fixed in v4.12.1.</b> myChess plays the suite's {@code Ne4} (Stockfish depth 20:
+     * +2.72, {@code Bxf6} 0.00). So this is now an avoidance test. {@code at098} did not move.
      *
-     * <p>TODO: invert to {@code assertEngineAvoids} together with {@code at098} — one fix
-     * should move both.
+     * <p><b>Test family:</b> pointless-exchange (fixed)
      */
     @Test
     @Timeout(value = DEPTH_BOUND_TIMEOUT_S, unit = TimeUnit.SECONDS)
-    void offerOfSimplification090_givesUpTheBishopForTheKnightAtOnce() throws Exception {
+    void offerOfSimplification090_avoidsGivingUpTheBishopForTheKnight() throws Exception {
         var game = gameFromFenAtDepth("r2r4/5kpp/p2q1n2/1p4B1/3b4/2Np1Q2/PP3PPP/3R1RK1 w - - 0 1",
                 PIN_DEPTH, tt);
         var result = searchCurrentPositionDeep(game);
 
-        assertEngineStillPlays(result, Board.g5, Board.f6, "Bxf6",
-                "which drops +2.12 to +0.22, where the suite's Ne4 keeps +2.26 and takes on "
-                        + "f6 two moves later. Worth 20 of 100 points at every depth from 8 to 11");
+        assertEngineAvoids(result, Board.g5, Board.f6, "Bxf6");
     }
 
     // -----------------------------------------------------------------------
@@ -544,24 +547,20 @@ class StsDefectTest {
      * refusal to activate, and it is filed here because what is lost is the seventh rank
      * rather than a piece's quality.
      *
-     * <p><b>Test family:</b> rook-activation (defect)
+     * <p><b>Fixed in v4.12.1.</b> myChess plants the rook with the suite's {@code Rf7}
+     * (Stockfish depth 20: +1.18, {@code Be2} 0.00). So this is now an avoidance test.
+     * {@code seventhRank078} did not move.
      *
-     * <p>TODO: invert to {@code assertEngineAvoids}; one term should move this and
-     * {@code seventhRank078} together.
+     * <p><b>Test family:</b> rook-activation (fixed)
      */
     @Test
     @Timeout(value = DEPTH_BOUND_TIMEOUT_S, unit = TimeUnit.SECONDS)
-    void seventhRank090_tradesTheRooksInsteadOfPlantingOneOnTheSeventh() throws Exception {
+    void seventhRank090_avoidsTradingTheRooksOffTheSeventh() throws Exception {
         var game = gameFromFenAtDepth("r4rk1/pp2n2p/4P1p1/2Qp2q1/1P6/5R2/P5PP/4RBK1 w - - 0 1",
                 PIN_DEPTH, tt);
         var result = searchCurrentPositionDeep(game);
 
-        // MOVED BY v4.8.0, NOT FIXED, and this one is a straight substitution: Be2 reads +0.02
-        // at depth 22 where Rxf8+ read +0.01. The advantage is given away either way; only the
-        // move changed.
-        assertEngineStillPlays(result, Board.f1, Board.e2, "Be2",
-                "which gives the advantage away just as the old Rxf8+ did — +0.02 against +0.01 "
-                        + "(Stockfish 18, depth 22) — where the suite's Rf7 keeps +1.30");
+        assertEngineAvoids(result, Board.f1, Board.e2, "Be2");
     }
 
     /**
@@ -577,25 +576,19 @@ class StsDefectTest {
      * is *worse* than at depth 8. That rules out a horizon effect by definition — extra
      * search cannot make a position worse if the earlier choice was merely short-sighted.
      *
-     * <p><b>Test family:</b> rook-activation (defect)
+     * <p><b>Fixed in v4.12.1.</b> myChess takes the open file with the suite's {@code Rh8}
+     * (Stockfish depth 20: −3.16 for white, {@code Kf8} 0.00). So this is now an avoidance test.
      *
-     * <p>TODO: invert to {@code assertEngineAvoids} once seizing an open file toward the enemy
-     * king is priced.
+     * <p><b>Test family:</b> rook-activation (fixed)
      */
     @Test
     @Timeout(value = DEPTH_BOUND_TIMEOUT_S, unit = TimeUnit.SECONDS)
-    void openFiles041_nudgesAPawnInsteadOfSwingingTheRookToTheOpenFile() throws Exception {
+    void openFiles041_avoidsLeavingTheOpenFileAlone() throws Exception {
         var game = gameFromFenAtDepth("3r4/3pkpp1/4p3/2p3q1/6r1/1P6/P5B1/2R1RQK1 b - - 0 1",
                 PIN_DEPTH, tt);
         var result = searchCurrentPositionDeep(game);
 
-        // MOVED BY v4.8.0, NOT FIXED. The pawn nudge became a king move, and the reading went
-        // from 0.00 to -0.05 (Stockfish 18, depth 22, black to move). The open h-file is still
-        // not taken; the suite's Rh8 keeps +2.08.
-        assertEngineStillPlays(result, Board.e7, Board.f8, "Kf8",
-                "which leaves the open h-file alone just as the old d6 did, at −0.05 against "
-                        + "0.00, where the suite's Rh8 keeps +2.08 (Stockfish 18, depth 22, "
-                        + "black to move)");
+        assertEngineAvoids(result, Board.e7, Board.f8, "Kf8");
     }
 
     /**

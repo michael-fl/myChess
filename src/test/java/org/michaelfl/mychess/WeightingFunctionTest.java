@@ -309,7 +309,7 @@ class WeightingFunctionTest {
                 O-O-O Nbd7 10. g4 b5 11. Bxf6 Nxf6 12. g5 Nd7 13. f5 Bxg5+ 14. Kb1 Ne5 15. Qh5 Qd8 16.
                 Nxe6
                 """;
-        testPosition(pgn, 2.26f); // was 2.1 (PeSTO tables, v4.4.0), then 1.83; king-attack term (attack-units branch)
+        testPosition(pgn, 2.68f); // was 2.1 (PeSTO tables, v4.4.0), then 1.83, then 2.26; v4.12.1 king-attack table
     }
 
     @Test

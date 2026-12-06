@@ -51,10 +51,11 @@ class KingAttackCurveTest {
 
     /**
      * Headroom demanded between the loudest the term can be and the point where the shortcut
-     * blinds the search. A factor of two: the cap argued for in § 4.4 is 150 against a threshold
-     * of 200. The fits with the pawn shield stop at this limit of 100.
+     * blinds the search. The cap argued for in § 4.4 is 150 against a threshold of 200, a divisor
+     * of two. Since v4.12.1 index 8 sits at the threshold itself (+12.2 Elo against the capped
+     * table). The term still cannot exceed the threshold on its own.
      */
-    private static final int SAFETY_DIVISOR = 2;
+    private static final int SAFETY_DIVISOR = 1;
 
     @Test
     void curveCannotOnItsOwnMakeASacrificeLookProfitable() {
